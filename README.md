@@ -240,6 +240,5 @@ This project is inspired by real tools used at Google:
 
 ⭐ Star this repo if you find it useful!
 
-*Built as a portfolio project targeting Google SWE roles*
 
 </div>
