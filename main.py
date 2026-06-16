@@ -75,20 +75,26 @@ def scan(folderpath, save):
     total_issues = 0
     total_critical = 0
 
-    for filepath in files:
+    total_issues = 0
+    total_critical = 0
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    def scan_file(filepath):
         ext = filepath.rsplit(".", 1)[-1].lower()
         lang = lang_map.get(ext, "unknown")
-
         with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
             code = f.read()
+        issues = review_code(code, lang, filepath)
+        return filepath, issues
 
-        with Live(Spinner("dots", text=f"Reviewing {os.path.basename(filepath)}..."), refresh_per_second=10):
-            issues = review_code(code, lang, filepath)
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        results = list(executor.map(scan_file, files))
 
+    for filepath, issues in results:
         print_report(issues, filepath)
         total_issues += len(issues)
         total_critical += sum(1 for i in issues if i.get("severity") == "critical")
-
         if save:
             save_history(filepath, issues)
 
