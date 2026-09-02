@@ -22,6 +22,7 @@ Severity guide:
 If no issues found, return: []
 Start your response with [ and end with ]"""
 
+
 def review_code(code: str, language: str, filepath: str) -> list:
     if not API_KEY:
         return [{"line": 0, "severity": "critical", "title": "API key missing",
@@ -44,26 +45,33 @@ def review_code(code: str, language: str, filepath: str) -> list:
         raw = response.choices[0].message.content.strip()
         if not raw:
             return [{"line": 0, "severity": "info", "title": "Empty response",
-                    "description": "Model returned no content (possibly ran out of tokens on reasoning).",
-                    "fix": "Try increasing max_tokens or reviewing a smaller file."}]
+                     "description": "Model returned no content (possibly ran out of tokens on reasoning).",
+                     "fix": "Try increasing max_tokens or reviewing a smaller file."}]
 
         # Aggressively clean markdown
         if "```" in raw:
             raw = raw.split("```")[1]
             if raw.startswith("json"):
                 raw = raw[4:]
-        
-        # Find JSON array boundaries
-        start = raw.find("[")
-        end = raw.rfind("]") + 1
-        if start != -1 and end > start:
-            raw = raw[start:end]
 
-        
+        # Try every '[' in the text until one decodes into a real issues list
         decoder = json.JSONDecoder()
-        start = raw.find("[")
-        issues, _ = decoder.raw_decode(raw[start:])
-        return issues if isinstance(issues, list) else []
+        issues = []
+        idx = 0
+        while True:
+            start = raw.find("[", idx)
+            if start == -1:
+                break
+            try:
+                candidate, _ = decoder.raw_decode(raw[start:])
+                if isinstance(candidate, list) and all(isinstance(i, dict) for i in candidate):
+                    issues = candidate
+                    break
+            except json.JSONDecodeError:
+                pass
+            idx = start + 1
+
+        return issues
 
     except json.JSONDecodeError as e:
         return [{"line": 0, "severity": "info", "title": "Parse error",
