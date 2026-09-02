@@ -59,7 +59,10 @@ def review_code(code: str, language: str, filepath: str) -> list:
         if start != -1 and end > start:
             raw = raw[start:end]
 
-        issues = json.loads(raw)
+        
+        decoder = json.JSONDecoder()
+        start = raw.find("[")
+        issues, _ = decoder.raw_decode(raw[start:])
         return issues if isinstance(issues, list) else []
 
     except json.JSONDecodeError as e:
