@@ -38,10 +38,14 @@ def review_code(code: str, language: str, filepath: str) -> list:
                 {"role": "user", "content": prompt}
             ],
             temperature=0.1,
-            max_tokens=2000
+            max_tokens=4000
         )
 
         raw = response.choices[0].message.content.strip()
+        if not raw:
+            return [{"line": 0, "severity": "info", "title": "Empty response",
+                    "description": "Model returned no content (possibly ran out of tokens on reasoning).",
+                    "fix": "Try increasing max_tokens or reviewing a smaller file."}]
 
         # Aggressively clean markdown
         if "```" in raw:
