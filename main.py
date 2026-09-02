@@ -4,6 +4,8 @@ import json
 from datetime import datetime
 from reviewer import review_code
 from report import print_report
+from dotenv import load_dotenv
+load_dotenv()
 
 @click.group()
 def cli():
